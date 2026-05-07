@@ -67,10 +67,14 @@
         // Example:
         // index.html?model=test
         // => ./anim/test.gif
-        DEFAULT_MODEL = "mickey"
+        const MODELS = ["mickey","stitch"];
+
+        function getRandomModel() {
+            return MODELS[Math.floor(Math.random() * MODELS.length)];
+        }
 
         const params = new URLSearchParams(window.location.search);
-        const model = params.get("model") || DEFAULT_MODEL;
+        const model = params.get("model") || getRandomModel();
 
         const gifPath = `./anim/${model}.gif`;
 
