@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cifra / Decifra Stringhe (8 char)</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 520px;
+      margin: 30px auto;
+      padding: 0 16px;
+    }
+    label {
+      display: block;
+      margin-top: 14px;
+      font-weight: bold;
+    }
+    input, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 6px;
+      padding: 8px;
+      font-family: monospace;
+    }
+    .actions {
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    #error {
+      color: red;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <h2>Cifra / Decifra (Chiave 8 caratteri)</h2>
+
+  <label for="key">Password (8 caratteri alfanumerici):</label>
+  <input id="key" type="text" maxlength="8" placeholder="Es. MILANO26" />
+
+  <label for="input">Testo in chiaro o stringa cifrata:</label>
+  <textarea id="input" rows="4" placeholder="Inserisci il testo..."></textarea>
+
+  <div class="actions">
+    <button onclick="handleEncrypt()">Cifra</button>
+    <button onclick="handleDecrypt()">Decifra</button>
+    <button onclick="copyOutput()">Copia risultato</button>
+  </div>
+
+  <div id="error"></div>
+
+  <label for="output">Risultato:</label>
+  <textarea id="output" rows="4" readonly></textarea>
+
+  <script>
+    function rc4Bytes(keyStr, dataBytes) {
+      const keyBytes = new TextEncoder().encode(keyStr);
+      const S = Array.from({ length: 256 }, (_, i) => i);
+      let j = 0;
+      for (let i = 0; i < 256; i++) {
+        j = (j + S[i] + keyBytes[i % keyBytes.length]) % 256;
+        [S[i], S[j]] = [S[j], S[i]];
+      }
+      let i = 0;
+      j = 0;
+      const out = new Uint8Array(dataBytes.length);
+      for (let k = 0; k < dataBytes.length; k++) {
+        i = (i + 1) % 256;
+        j = (j + S[i]) % 256;
+        [S[i], S[j]] = [S[j], S[i]];
+        out[k] = dataBytes[k] ^ S[(S[i] + S[j]) % 256];
+      }
+      return out;
+    }
+
+    function validateKey(key) {
+      if (!/^[a-zA-Z0-9]{8}$/.test(key)) {
+        document.getElementById("error").textContent = "Errore: la password deve essere esattamente di 8 caratteri alfanumerici.";
+        return false;
+      }
+      document.getElementById("error").textContent = "";
+      return true;
+    }
+
+    function handleEncrypt() {
+      const key = document.getElementById("key").value.trim();
+      const text = document.getElementById("input").value;
+      if (!validateKey(key)) return;
+
+      const payload = new TextEncoder().encode("OK:" + text);
+      const encrypted = rc4Bytes(key, payload);
+      let binary = "";
+      encrypted.forEach(b => binary += String.fromCharCode(b));
+      document.getElementById("output").value = btoa(binary);
+    }
+
+    function handleDecrypt() {
+      const key = document.getElementById("key").value.trim();
+      const cipher = document.getElementById("input").value.trim();
+      if (!validateKey(key)) return;
+
+      try {
+        const binary = atob(cipher);
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        const plainBytes = rc4Bytes(key, bytes);
+        const decoded = new TextDecoder().decode(plainBytes);
+        if (!decoded.startsWith("OK:")) {
+          throw new Error("Chiave errata");
+        }
+        document.getElementById("output").value = decoded.slice(3);
+      } catch (e) {
+        document.getElementById("output").value = "";
+        document.getElementById("error").textContent = "Impossibile decifrare: chiave errata o stringa non valida.";
+      }
+    }
+
+    function copyOutput() {
+      const out = document.getElementById("output");
+      if (!out.value) return;
+      navigator.clipboard.writeText(out.value);
+    }
+  </script>
+</body>
+</html>

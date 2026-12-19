@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Il tuo trip a Milano</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #0f172a;
+      --trenitalia: #c8102e;
+      --trenitalia-dark: #9e0b23;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Vista errore Desktop */
+    #desktop-block {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      align-items: center;
+      justify-content: center;
+      font-size: 5rem;
+      z-index: 9999;
+    }
+
+    /* App Container Mobile */
+    #app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    header {
+      text-align: center;
+      padding: 16px 0 24px;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.02em;
+    }
+
+    header .route-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 12px;
+      background: #e2e8f0;
+      color: #334155;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--primary);
+    }
+
+    /* NonReadyInfo */
+    .empty-ticket {
+      text-align: center;
+      padding: 28px 16px;
+      background: #fff;
+      border: 2px dashed #cbd5e1;
+    }
+
+    .empty-ticket .emoji {
+      font-size: 2.5rem;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .empty-ticket p {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .empty-ticket small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* Lista pacchetto */
+    .package-list {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .package-list li {
+      position: relative;
+      padding-left: 24px;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    .package-list li::before {
+      content: "•";
+      position: absolute;
+      left: 6px;
+      color: var(--trenitalia);
+      font-weight: 900;
+      font-size: 1.2rem;
+      line-height: 1.2;
+    }
+
+    .package-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Confronto Aereo o Treno */
+    /* Confronto Aereo o Treno (Compatto Mobile) */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .compare-col {
+      border-radius: 12px;
+      padding: 12px 10px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .compare-col.train {
+      background: var(--green-bg);
+      border-color: #86efac;
+    }
+
+    .compare-col.plane {
+      background: var(--red-bg);
+      border-color: #fecaca;
+    }
+
+    .compare-top {
+      text-align: center;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      padding-bottom: 8px;
+    }
+
+    .compare-top h3 {
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .compare-top .from {
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .compare-top .time-big {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--primary);
+    }
+
+    .compare-col.train .time-big { color: var(--green); }
+    .compare-col.plane .time-big { color: var(--red); }
+
+    .mini-list {
+      list-style: none;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .verdict {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+
+
+
+    /* Trenitalia-like Ticket Card */
+    .ticket-card {
+      padding: 0;
+      overflow: hidden;
+      border: none;
+      box-shadow: 0 6px 20px rgba(200, 16, 46, 0.14);
+    }
+
+    .ticket-header {
+      background: var(--trenitalia);
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ticket-brand {
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+    }
+
+    .ticket-train {
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .ticket-body {
+      padding: 18px;
+      background: #fff;
+    }
+
+    .ticket-route {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .station {
+      flex: 1;
+    }
+
+    .station.right {
+      text-align: right;
+    }
+
+    .station .time {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .station .name {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .route-arrow {
+      padding: 0 10px;
+      color: var(--trenitalia);
+      font-weight: 800;
+      font-size: 1.2rem;
+    }
+
+    .ticket-divider {
+      border-top: 2px dashed var(--border);
+      margin: 14px 0;
+    }
+
+    .ticket-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .ticket-field label {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .ticket-field .val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+      word-break: break-word;
+    }
+
+    .ticket-field .val.pnr {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--trenitalia);
+      font-size: 1.15rem;
+      letter-spacing: 0.08em;
+    }
+
+    .btn-trenitalia {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--trenitalia);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      padding: 13px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      transition: background 0.15s;
+    }
+
+    .btn-trenitalia:active {
+      background: var(--trenitalia-dark);
+    }
+
+    /* Hotel Card */
+    .hotel-address {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .btn-maps {
+      display: inline-block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #2563eb;
+      text-decoration: none;
+    }
+
+    .key-warning {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Schermata errore per PC -->
+  <div id="desktop-block" aria-label="Solo smartphone">😊</div>
+
+  <!-- Contenuto Mobile -->
+  <main id="app">
+    <header>
+      <h1>Milano 2027</h1>
+      <span class="route-pill">Andria ➔ Milano A/R</span>
+    </header>
+    <div id="page-body"></div>
+  </main>
+
+  <script>
+    // ==========================================
+    // 1. TOGGLE STATICO DI STATO
+    // Scegli tra: "NonReadyInfo" oppure "TripInfo"
+    // ==========================================
+    const PAGE_STATE = "NonReadyInfo";
+
+    // ==========================================
+    // 2. DATI CIFRATI
+    // Genera nuovi valori con la pagina
+    // ==========================================
+    const ENCRYPTED_DATA = {
+      nomeCognome: "2pNVKASjF2P0GnJkq/98lU4vKzQ/",
+      pnr: "2pNVNzWaIVfZ",
+      indirizzoHotel: "2pNVOQSjWWvkHn8tz8U/v18oKyk3H3mNKl06ChW+OHRymAnT2QduKUi7J+p35LNO"
+    };
+
+    // ==========================================
+    // 3. BLOCCO DESKTOP (mostra solo emoji felice)
+    // ==========================================
+    function isMobileDevice() {
+      const uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      const narrowScreen = window.innerWidth <= 768;
+      return uaMobile || narrowScreen;
+    }
+
+    if (!isMobileDevice()) {
+      document.getElementById("app").remove();
+      document.getElementById("desktop-block").style.display = "flex";
+      throw new Error("Desktop access blocked");
+    }
+
+    // ==========================================
+    // 4. DECIFRATURA SIMMETRICA (RC4 + Base64)
+    // ==========================================
+    function rc4Bytes(keyStr, dataBytes) {
+      const keyBytes = new TextEncoder().encode(keyStr);
+      const S = Array.from({ length: 256 }, (_, i) => i);
+      let j = 0;
+      for (let i = 0; i < 256; i++) {
+        j = (j + S[i] + keyBytes[i % keyBytes.length]) % 256;
+        [S[i], S[j]] = [S[j], S[i]];
+      }
+      let i = 0;
+      j = 0;
+      const out = new Uint8Array(dataBytes.length);
+      for (let k = 0; k < dataBytes.length; k++) {
+        i = (i + 1) % 256;
+        j = (j + S[i]) % 256;
+        [S[i], S[j]] = [S[j], S[i]];
+        out[k] = dataBytes[k] ^ S[(S[i] + S[j]) % 256];
+      }
+      return out;
+    }
+
+    function decryptString(base64Cipher, key) {
+      if (!key || !/^[a-zA-Z0-9]{8}$/.test(key)) return null;
+      try {
+        const binary = atob(base64Cipher);
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        const plainBytes = rc4Bytes(key, bytes);
+        const decoded = new TextDecoder().decode(plainBytes);
+        if (!decoded.startsWith("OK:")) return null;
+        return decoded.slice(3);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // ==========================================
+    // 5. SEZIONI COMUNI E RENDERING
+    // ==========================================
+    const packageSectionHTML = `
+      <section class="card">
+        <h2>Cosa include il tuo pacchetto viaggio?</h2>
+        <ul class="package-list">
+          <li><strong>Biglietti A/R</strong> in treno Alta Velocità (Barletta ⇄ Milano Centrale) tariffa FrecciaYoung.</li>
+          <li><strong>Soggiorno in Grandi Appartamenti</strong> vicino a Porta Venezia, comodo per metro e spostamenti.</li>
+          <li>Vitto e alloggio <strong>incluso</strong> quando in sede</li>
+          <li><strong>Bagagli inclusi senza limiti rigidi</strong>: nessun sovrapprezzo o ansia da misure da cabina.</li>
+          <li>Date negoziabili con N.C. con <strong>minimo 3 settimane di anticipo</strong></li>
+          <li>No rimborsi. No cheapperie.</li>
+        </ul>
+      </section>
+    `;
+
+    const compareSectionHTML = `
+      <section class="card">
+        <h2>Aereo o Treno?</h2>
+
+        <div class="compare-grid">
+          <div class="compare-col train">
+            <div class="compare-top">
+              <h3>🚄 Treno</h3>
+              <span class="from">da Barletta</span>
+              <div class="time-big">~7h 20m</div>
+            </div>
+            <ul class="mini-list">
+                <li>✅ Bagagli gratis, NO controlli</li>
+                <li>✅ Direttamente da Barletta</li>
+              <li>✅ Poi arrivi in centro</li>
+              <li>✅ Tavolo, bistrò, presa</li>
+              <li>✅ 80€ costo A/R</li>
+              <li>❌ +1h 30m totali</li>
+            </ul>
+          </div>
+
+          <div class="compare-col plane">
+            <div class="compare-top">
+              <h3>✈️ Aereo</h3>
+              <span class="from">Bari -> Malpensa</span>
+              <div class="time-big">~5h 45m</div>
+            </div>
+            <ul class="mini-list">
+              <li>❌ Limiti bagagli e controlli</li>
+              <li>❌ 50m fino a Bari</li>
+              <li>❌ 1h 45m di anticipo</li>
+              <li>❌ Navetta a Milano (+25€)</li>
+              <li>❌ Costo A/R 100€+</li>
+              <li>✅ Volo breve</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="verdict">
+          💡 <strong>In breve:</strong> risparmi solo ~1h30, ma tra file e navette ti stressi il doppio. In treno sali a Barletta e scendi in centro.
+        </div>
+      </section>
+    `;
+
+    const container = document.getElementById("page-body");
+
+    if (PAGE_STATE === "NonReadyInfo") {
+      container.innerHTML = `
+        <section class="card empty-ticket">
+          <span class="emoji">🎫</span>
+          <p>Nessun biglietto qui :/</p>
+          <small>I dettagli del treno e dell'hotel compariranno qui non appena saranno pronti.</small>
+        </section>
+        ${packageSectionHTML}
+        ${compareSectionHTML}
+      `;
+    } else if (PAGE_STATE === "TripInfo") {
+      const params = new URLSearchParams(window.location.search);
+      const key = params.get("key") || "";
+
+      const nome = decryptString(ENCRYPTED_DATA.nomeCognome, key);
+      const pnr = decryptString(ENCRYPTED_DATA.pnr, key);
+      const hotel = decryptString(ENCRYPTED_DATA.indirizzoHotel, key);
+
+      const isDecrypted = nome && pnr && hotel;
+
+      const warningHTML = isDecrypted
+        ? ""
+        : `<div class="key-warning">🔒 Chiave mancante o non valida nell'URL (?key=...). I dati sensibili sono nascosti.</div>`;
+
+      const displayNome = isDecrypted ? escapeHtml(nome) : "••••••••";
+      const displayPnr = isDecrypted ? escapeHtml(pnr) : "••••••";
+      const displayHotel = isDecrypted ? escapeHtml(hotel) : "Indirizzo protetto (inserisci la chiave nell'URL)";
+      const mapsLink = isDecrypted
+        ? `<a class="btn-maps" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hotel)}" target="_blank" rel="noopener">📍 Apri su Google Maps →</a>`
+        : "";
+
+      container.innerHTML = `
+        ${warningHTML}
+        <section class="card ticket-card">
+          <div class="ticket-header">
+            <span class="ticket-brand">TRENITALIA</span>
+            <span class="ticket-train">Frecciarossa</span>
+          </div>
+          <div class="ticket-body">
+            <div class="ticket-route">
+              <div class="station">
+                <div class="time">07:15</div>
+                <div class="name">Barletta</div>
+              </div>
+              <div class="route-arrow">➔</div>
+              <div class="station right">
+                <div class="time">14:00</div>
+                <div class="name">Milano Centrale</div>
+              </div>
+            </div>
+
+            <div class="ticket-divider"></div>
+
+            <div class="ticket-grid">
+              <div class="ticket-field">
+                <label>Passeggero</label>
+                <div class="val">${displayNome}</div>
+              </div>
+              <div class="ticket-field">
+                <label>Codice PNR</label>
+                <div class="val pnr">${displayPnr}</div>
+              </div>
+              <div class="ticket-field">
+                <label>Carrozza / Posto</label>
+                <div class="val">Car. 4 • Posto 12A</div>
+              </div>
+              <div class="ticket-field">
+                <label>Classe</label>
+                <div class="val">Standard</div>
+              </div>
+            </div>
+
+            <a class="btn-trenitalia" href="https://www.trenitalia.com/it/informazioni/app_trenitalia.html" target="_blank" rel="noopener">
+              Apri app Trenitalia
+            </a>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>🏨 Il tuo Hotel</h2>
+          <p class="hotel-address">${displayHotel}</p>
+          ${mapsLink}
+        </section>
+
+        ${packageSectionHTML}
+      `;
+    }
+  </script>
+</body>
+</html>
